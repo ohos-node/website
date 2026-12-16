@@ -1,0 +1,97 @@
+name: Website checks
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "tests/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "playwright.config.mjs"
+      - "vite.config.mjs"
+      - ".github/workflows/website-checks.yml"
+      - ".github/workflows/deploy-root-page.yml"
+      - ".github/workflows/deploy-download.yml"
+      - ".github/workflows/deploy-ohos-npm-ports.yml"
+      - ".github/workflows/deploy-dist.yml"
+      - "tools/**"
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "tests/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "playwright.config.mjs"
+      - "vite.config.mjs"
+      - ".github/workflows/website-checks.yml"
+      - ".github/workflows/deploy-root-page.yml"
+      - ".github/workflows/deploy-download.yml"
+      - ".github/workflows/deploy-ohos-npm-ports.yml"
+      - ".github/workflows/deploy-dist.yml"
+      - "tools/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ohos-node/ohos-npm-ports
+          path: .sources
+          sparse-checkout: ports
+      - uses: pnpm/action-setup@v5
+        with:
+          version: "12.15.0"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+      - run: pnpm test
+      - run: pnpm run sync-data
+      - run: pnpm run sync-releases
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build site
+        run: pnpm run build
+        env:
+          PAGES_BASE_PATH: /ohos-npm-ports/
+          SITE_ORIGIN: https://ohos-node.com
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Test site
+        run: pnpm run test:e2e
+        env:
+          PAGES_BASE_PATH: /ohos-npm-ports/
+          SITE_ORIGIN: https://ohos-node.com
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: website-browser-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: website-dist
+          path: dist
+          retention-days: 7

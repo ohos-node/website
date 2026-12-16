@@ -1,0 +1,13 @@
+name: Setup OSS
+description: Install ossutil and the Aliyun CLI.
+
+runs:
+  using: composite
+  steps:
+    - name: Install ossutil and aliyun CLI
+      shell: bash
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/ossutil.zip" https://gosspublic.alicdn.com/ossutil/v2/2.1.2/ossutil-2.1.2-linux-amd64.zip
+        cd "$RUNNER_TEMP" && unzip -q ossutil.zip
+        sudo install -m755 "$RUNNER_TEMP/ossutil-2.1.2-linux-amd64/ossutil" /usr/local/bin/ossutil
+        curl -fsSL https://aliyuncli.alicdn.com/aliyun-cli-linux-latest-amd64.tgz | sudo tar -xz -C /usr/local/bin aliyun

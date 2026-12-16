@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-labelledby="title desc">
+<title id="title">ohos-node — Node Wings Logo Transparent</title>
+<desc id="desc">ohos-node Node Wings logo. Transparent artwork for brand display and websites.</desc>
+<defs>
+<linearGradient id="background" x1="70" y1="50" x2="442" y2="467" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#15233B"/>
+  <stop offset="1" stop-color="#080E19"/>
+</linearGradient>
+<linearGradient id="wing" x1="65" y1="88" x2="232" y2="313" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#4F8CFF"/>
+  <stop offset="1" stop-color="#3478F6"/>
+</linearGradient>
+<linearGradient id="body" x1="189" y1="190" x2="355" y2="320" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#53D6A0"/>
+  <stop offset="1" stop-color="#91E35B"/>
+</linearGradient>
+</defs>
+
+
+
+<path d="M232 255 L84 72 L125 235 L38 220 L186 316 Z" fill="url(#wing)"/>
+<path d="M194 290 L61 415 L165 275 L75 290 L180 235 Z" fill="#27B8C4"/>
+<path d="M186 249 L302 188 L371 229 L319 302 L209 328 L162 299 Z" fill="url(#body)"/>
+<path d="M302 188 L365 157 L409 186 L371 229 Z" fill="#91E35B"/>
+<path d="M402 181 L484 151 L413 202 Z" fill="#B2F07B"/>
+<path d="M270 235 L295 249 V279 L270 293 L245 279 V249 Z" fill="#10231D"/>
+<circle cx="368" cy="187" r="9" fill="#10231D"/>
+
+</svg>

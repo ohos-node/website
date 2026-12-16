@@ -1,0 +1,69 @@
+name: Deploy ohos-npm-ports
+
+on:
+  workflow_dispatch:
+    inputs:
+      full_sync:
+        description: Fetch full metadata for every package
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 * * * *"
+    - cron: "47 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ohos-node/ohos-npm-ports
+          path: .sources
+          sparse-checkout: ports
+      - uses: pnpm/action-setup@v5
+        with:
+          version: "12.15.0"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Build site
+        env:
+          PAGES_BASE_PATH: /ohos-npm-ports/
+          SITE_ORIGIN: https://ohos-node.com
+          SYNC_MODE: ${{ (github.event.schedule == '47 3 * * *' || inputs.full_sync) && 'full' || 'incremental' }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run sync-data -- --mode "$SYNC_MODE"
+          pnpm run build
+      - uses: ./.github/actions/setup-oss
+      - name: Sync catalog and shared assets to OSS
+        env:
+          OSS_ENDPOINT: ${{ secrets.OSS_ENDPOINT }}
+          OSS_REGION: ${{ vars.OSS_REGION }}
+          OSS_AK: ${{ secrets.OSS_AK }}
+          OSS_SK: ${{ secrets.OSS_SK }}
+        run: |
+          ossutil sync dist/ohos-npm-ports/ oss://ohos-node/ohos-npm-ports/ --delete -f \
+            -e "$OSS_ENDPOINT" -i "$OSS_AK" -k "$OSS_SK" --region "$OSS_REGION"
+          ossutil sync dist/assets/ oss://ohos-node/assets/ -f \
+            -e "$OSS_ENDPOINT" -i "$OSS_AK" -k "$OSS_SK" --region "$OSS_REGION"
+          for f in github-mark.svg github-mark-white.svg logo.svg robots.txt sitemap.xml; do
+            ossutil cp -f "dist/$f" "oss://ohos-node/$f" \
+              -e "$OSS_ENDPOINT" -i "$OSS_AK" -k "$OSS_SK" --region "$OSS_REGION"
+          done
+      - name: Refresh canonical CDN cache
+        env:
+          OSS_ENDPOINT: ${{ secrets.OSS_ENDPOINT }}
+          OSS_REGION: ${{ vars.OSS_REGION }}
+          OSS_AK: ${{ secrets.OSS_AK }}
+          OSS_SK: ${{ secrets.OSS_SK }}
+        run: |
+          aliyun cdn RefreshObjectCaches --region "$OSS_REGION" \
+            --access-key-id "$OSS_AK" --access-key-secret "$OSS_SK" \
+            --ObjectPath "https://ohos-node.com/ohos-npm-ports/" --ObjectType Directory

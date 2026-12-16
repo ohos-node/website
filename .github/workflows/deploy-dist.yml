@@ -1,0 +1,32 @@
+name: Deploy dist
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-oss
+      - name: Generate and upload dist tree
+        env:
+          OSS_ENDPOINT: ${{ secrets.OSS_ENDPOINT }}
+          OSS_REGION: ${{ vars.OSS_REGION }}
+          OSS_AK: ${{ secrets.OSS_AK }}
+          OSS_SK: ${{ secrets.OSS_SK }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/deploy-nodejs-dist.py .dist-out --upload
+      - name: Refresh CDN cache
+        env:
+          OSS_ENDPOINT: ${{ secrets.OSS_ENDPOINT }}
+          OSS_REGION: ${{ vars.OSS_REGION }}
+          OSS_AK: ${{ secrets.OSS_AK }}
+          OSS_SK: ${{ secrets.OSS_SK }}
+        run: |
+          aliyun cdn RefreshObjectCaches --region "$OSS_REGION" \
+            --access-key-id "$OSS_AK" --access-key-secret "$OSS_SK" \
+            --ObjectPath "https://ohos-node.com/dist/" --ObjectType Directory

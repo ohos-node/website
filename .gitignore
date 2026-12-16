@@ -1,0 +1,8 @@
+.dist-out/
+.sources/
+node_modules/
+dist/
+playwright-report/
+test-results/
+public/ohos-npm-ports/data.json
+public/download/releases.json
