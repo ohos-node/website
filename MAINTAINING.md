@@ -81,6 +81,30 @@ Browser tests cover desktop and mobile, English and Chinese, themes, search and 
 - `deploy-root-page.yml` builds the same application but updates only the home page, shared brand resources, static asset indexes, and sitemap.
 - `deploy-download.yml` builds and updates `/download/` and shared assets hourly, manually, or after `Deploy dist` succeeds. It does not publish the download page when dist fails. A release metadata failure stops deployment.
 - `deploy-ohos-npm-ports.yml` synchronizes `/ohos-npm-ports/` and shared assets incrementally every hour and performs a full synchronization at UTC 03:47 every day. Manual deployment supports full synchronization. Registry 429 or 5xx responses are retried using `Retry-After` or exponential backoff; a final failure stops deployment and preserves the previous online snapshot.
-- Shared assets do not use `--delete`, so an older HTML page from another area does not lose resources during a CDN transition. Never run a deleting sync against the OSS bucket root, as that could remove other pages or dist files.
-- `/dist/` is published independently by `deploy-dist.yml` and is not affected by website deployments.
-- dist is generated and uploaded one version at a time, with local files released after each version. The overall index is generated at the end, preventing a complete build from exceeding runner disk capacity. Any version failure stops subsequent publishing.
+- `/dist/` is published independently by `deploy-dist.yml` and is not affected by website deployments. dist is generated and uploaded one version at a time, with local files released after each version. The overall index is generated at the end. Any version failure stops subsequent publishing.
+- Deployment workflows only build and upload; they do not refresh the CDN. Shared assets are uploaded before entry HTML and are never synchronized with `--delete`. Entry HTML is uploaded last. Never run a deleting sync against the OSS bucket root.
+
+### Cache policy
+
+CDN rules are authoritative and return their effective TTL to clients with `swift_follow_cachetime=on`. Origin cache headers do not override these CDN rules. Uploads also set `Cache-Control` metadata for mutable, stable, and immutable resources.
+
+| Scope              |        TTL | Weight |
+| ------------------ | ---------: | -----: |
+| `/`                |     1 hour |     10 |
+| `/assets/`         |     1 year |     90 |
+| `/download/`       | 10 minutes |     80 |
+| `/ohos-npm-ports/` | 10 minutes |     80 |
+| `/dist/`           | 10 minutes |     70 |
+| `gz,xz` suffixes   |     1 year |     90 |
+| `txt` suffix       |     1 year |     85 |
+| `/robots.txt`      |     1 hour |     95 |
+
+Higher weights win. The root rule covers the home page, sitemap, shared SVG files, and otherwise unmatched resources. The suffix rules keep dist archives and versioned SHA-256 files cached while `/dist/` indexes and browse pages expire after 10 minutes. `/robots.txt` overrides the long `txt` rule. Versioned dist files must be treated as immutable; if a file under an existing version is intentionally replaced, run a full-site refresh afterward.
+
+Back up the existing rules with `DescribeCdnDomainConfigs` before changing them. Rule changes apply to newly cached resources; run a full-site refresh when existing cached objects must adopt the new policy immediately.
+
+### Manual CDN refresh
+
+`refresh-cdn.yml` is a separate, manually triggered `Refresh CDN` workflow. It does not check out source, build, synchronize data, or upload files. After all required deployments have completed, run it once against `main` to refresh `https://ohos-node.com/` with `ObjectType Directory`. It consumes one directory refresh quota and does not set `Force=true`.
+
+Do not run it after every scheduled deployment. Without a manual refresh, mutable pages and indexes update through natural cache expiration. The refresh task can take about 5–6 minutes to propagate. A concurrency group prevents overlapping full-site refreshes.

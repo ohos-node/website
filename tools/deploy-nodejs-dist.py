@@ -54,6 +54,8 @@ VERSIONS = os.environ.get("VERSIONS", "").split()  # empty = auto-discover
 
 UA = "deploy-nodejs-dist/1.0"
 TAB = "\t"
+CACHE_MUTABLE = "public,max-age=600"
+CACHE_IMMUTABLE = "public,max-age=31536000,immutable"
 
 
 def info(msg):
@@ -391,7 +393,8 @@ def main():
         dir_path = os.path.join(out_dir, v)
         files_by_version[v] = version_files(dir_path, v)
         if stream_upload:
-            run_ossutil(["sync", f"{dir_path}/", f"oss://ohos-node/dist/{v}/", "--delete", "-f"])
+            run_ossutil(["sync", f"{dir_path}/", f"oss://ohos-node/dist/{v}/", "--delete", "-f",
+                         "--cache-control", CACHE_IMMUTABLE])
             shutil.rmtree(dir_path)
 
     info("Rebuilding index.tab / index.json ...")
@@ -405,7 +408,8 @@ def main():
     gen_root_index(out_dir, versions)
     if stream_upload:
         for name in ("index.html", "index.tab", "index.json"):
-            run_ossutil(["cp", "-f", os.path.join(out_dir, name), f"oss://ohos-node/dist/{name}"])
+            run_ossutil(["cp", "-f", os.path.join(out_dir, name), f"oss://ohos-node/dist/{name}",
+                         "--cache-control", CACHE_MUTABLE])
 
     print()
     info("Deployment tree generated")

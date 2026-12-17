@@ -81,6 +81,30 @@ pnpm run preview
 - `deploy-root-page.yml` 构建同一应用，只更新首页、共享品牌资源、静态资源索引和 sitemap。
 - `deploy-download.yml` 每小时、手动或 `Deploy dist` 成功后构建并更新 `/download/` 与共享 assets。Dist 失败时不发布下载页；版本元数据失败时中止发布。
 - `deploy-ohos-npm-ports.yml` 每小时增量、每天 UTC 03:47 全量同步 `/ohos-npm-ports/` 和共享 assets，手动部署可选择全量。registry 返回 429 或 5xx 时按 `Retry-After` 或指数退避重试，最终失败则中止部署并保留上一次线上快照。
-- 共享 assets 不使用 `--delete`，避免另一个页面的旧 HTML 在 CDN 切换期间失去资源；不要对 OSS 桶根目录执行删除同步，避免误删其他页面和 dist 文件。
-- `/dist/` 由 `deploy-dist.yml` 独立发布，不受网站部署影响。
-- dist 按版本生成、上传并释放本地文件，最后生成总索引，避免完整构建超出 runner 磁盘容量。任一版本失败都会中止后续发布。
+- `/dist/` 由 `deploy-dist.yml` 独立发布，不受网站部署影响。dist 按版本生成、上传并释放本地文件，最后生成总索引。任一版本失败都会中止后续发布。
+- 部署工作流只负责构建和上传，不刷新 CDN。共享 assets 先于入口 HTML 上传，且不使用 `--delete`；入口 HTML 最后上传。不要对 OSS 桶根目录执行删除同步，避免误删其他页面和 dist 文件。
+
+### 缓存策略
+
+CDN 规则是实际生效的缓存策略，并通过 `swift_follow_cachetime=on` 把 TTL 返回给客户端。源站缓存头不会覆盖这些 CDN 规则。上传时也会为可变、稳定和不可变资源设置 `Cache-Control` 元数据。
+
+| 范围               |     TTL | 权重 |
+| ------------------ | ------: | ---: |
+| `/`                |  1 小时 |   10 |
+| `/assets/`         |    1 年 |   90 |
+| `/download/`       | 10 分钟 |   80 |
+| `/ohos-npm-ports/` | 10 分钟 |   80 |
+| `/dist/`           | 10 分钟 |   70 |
+| `gz,xz` 后缀       |    1 年 |   90 |
+| `txt` 后缀         |    1 年 |   85 |
+| `/robots.txt`      |  1 小时 |   95 |
+
+权重较高的规则优先。根规则覆盖首页、sitemap、共享 SVG 和其他未单独匹配的资源。后缀规则让 dist 安装包和版本化 SHA-256 文件保持长期缓存，而 `/dist/` 索引和浏览页在 10 分钟后过期。`/robots.txt` 覆盖长期 `txt` 规则。版本化 dist 文件必须视为不可变；如果有意替换已有版本下的文件，部署后需要运行一次全站刷新。
+
+调整规则前使用 `DescribeCdnDomainConfigs` 备份现有配置。规则变化只影响新缓存的资源；已有缓存需要立即采用新策略时，应运行一次全站刷新。
+
+### 手动刷新 CDN
+
+`refresh-cdn.yml` 是独立的 `Refresh CDN` 工作流，只支持手动触发。它不检出源码、不构建、不同步数据，也不上传文件。等待所有需要的部署完成后，在 `main` 上运行一次即可对 `https://ohos-node.com/` 执行 `ObjectType Directory` 刷新。每次运行消耗 1 个目录刷新配额，不设置 `Force=true`。
+
+不要在每次定时部署后运行它。不手动刷新时，可变页面和索引通过自然过期更新。刷新任务可能需要约 5–6 分钟传播。工作流通过 concurrency 避免多个全站刷新并行执行。

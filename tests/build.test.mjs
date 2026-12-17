@@ -310,10 +310,12 @@ test("download-only static builds use releases without requiring catalog data", 
 test("root and download deployments have independent responsibilities", async () => {
   const readWorkflow = (name) =>
     readFile(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8");
-  const [root, download, dist] = await Promise.all([
+  const [root, download, dist, ports, refresh] = await Promise.all([
     readWorkflow("deploy-root-page.yml"),
     readWorkflow("deploy-download.yml"),
     readWorkflow("deploy-dist.yml"),
+    readWorkflow("deploy-ohos-npm-ports.yml"),
+    readWorkflow("refresh-cdn.yml"),
   ]);
   assert.doesNotMatch(dist, /timeout-minutes/);
   assert.doesNotMatch(root, /sync-releases|dist\/download\//);
@@ -323,8 +325,15 @@ test("root and download deployments have independent responsibilities", async ()
   assert.match(download, /cron: "39 \* \* \* \*"/);
   assert.match(download, /BUILD_TARGET: download/);
   assert.match(download, /pnpm run sync-releases/);
-  assert.match(download, /ossutil sync dist\/download\/ oss:\/\/ohos-node\/download\//);
+  assert.match(download, /ossutil cp -f dist\/download\/releases.json/);
+  assert.match(download, /ossutil cp -f dist\/download\/index.html/);
   assert.doesNotMatch(download, /sync-data|registry\.npmjs\.org/);
+  for (const workflow of [root, download, dist, ports]) {
+    assert.doesNotMatch(workflow, /RefreshObjectCaches/);
+  }
+  assert.match(refresh, /workflow_dispatch:/);
+  assert.match(refresh, /--ObjectPath "https:\/\/ohos-node.com\/" --ObjectType Directory/);
+  assert.doesNotMatch(refresh, /actions\/checkout|pnpm run|ossutil (?:cp|sync)/);
 });
 
 test("deployment schedules both sync modes", async () => {
