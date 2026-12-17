@@ -46,7 +46,7 @@ export const messages = {
       "Download the archive into your current directory, unpack it, and add its bin directory to PATH.",
     "node.githubTitle": "Release files on GitHub",
     "node.githubDescription":
-      "Browse release history and related artifacts, then download the same OpenHarmony package.",
+      "Download the archive into your current directory, unpack it, and add its bin directory to PATH.",
     "node.nvmTitle": "Version management with nvm",
     "node.nvmDescription": "Point the Node.js download mirror to ohos-node, then install.",
     "node.fnmTitle": "Version management with fnm",
@@ -200,7 +200,7 @@ export const messages = {
     "node.distTitle": "从 Dist source 直接下载",
     "node.distDescription": "将压缩包下载到当前目录，解压后把其中的 bin 目录加入 PATH。",
     "node.githubTitle": "从 GitHub Releases 下载",
-    "node.githubDescription": "查看历史版本与相关构建产物，再下载对应的 OpenHarmony 软件包。",
+    "node.githubDescription": "将压缩包下载到当前目录，解压后把其中的 bin 目录加入 PATH。",
     "node.nvmTitle": "使用 nvm 管理版本",
     "node.nvmDescription": "将 Node.js 下载镜像指向 ohos-node 后进行安装。",
     "node.fnmTitle": "使用 fnm 管理版本",
