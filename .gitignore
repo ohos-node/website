@@ -1,3 +1,4 @@
+.cache/
 .dist-out/
 .sources/
 node_modules/

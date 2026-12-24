@@ -19,6 +19,7 @@ on:
       - ".github/workflows/deploy-ohos-npm-ports.yml"
       - ".github/workflows/deploy-dist.yml"
       - ".github/workflows/refresh-cdn.yml"
+      - ".github/workflows/configure-cdn.yml"
       - ".github/actions/setup-oss/**"
       - "tools/**"
   push:
@@ -40,6 +41,7 @@ on:
       - ".github/workflows/deploy-ohos-npm-ports.yml"
       - ".github/workflows/deploy-dist.yml"
       - ".github/workflows/refresh-cdn.yml"
+      - ".github/workflows/configure-cdn.yml"
       - ".github/actions/setup-oss/**"
       - "tools/**"
   workflow_dispatch:

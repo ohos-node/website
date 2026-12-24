@@ -325,8 +325,9 @@ test("root and download deployments have independent responsibilities", async ()
   assert.match(download, /cron: "39 \* \* \* \*"/);
   assert.match(download, /BUILD_TARGET: download/);
   assert.match(download, /pnpm run sync-releases/);
-  assert.match(download, /ossutil cp -f dist\/download\/releases.json/);
-  assert.match(download, /ossutil cp -f dist\/download\/index.html/);
+  assert.match(root, /bash scripts\/deploy-site.sh root/);
+  assert.match(download, /bash scripts\/deploy-site.sh download/);
+  assert.match(ports, /bash scripts\/deploy-site.sh ohos-npm-ports/);
   assert.doesNotMatch(download, /sync-data|registry\.npmjs\.org/);
   for (const workflow of [root, download, dist, ports]) {
     assert.doesNotMatch(workflow, /RefreshObjectCaches/);
@@ -345,6 +346,8 @@ test("deployment schedules both sync modes", async () => {
   assert.match(workflow, /cron: "47 3 \* \* \*"/);
   assert.match(workflow, /github\.event\.schedule == '47 3 \* \* \*'/);
   assert.match(workflow, /pnpm run sync-data -- --mode "\$SYNC_MODE"/);
+  assert.match(workflow, /actions\/cache@v5/);
+  assert.match(workflow, /public\/ohos-npm-ports\/data.json/);
 });
 
 test("dist browse pages share the site logo", async () => {
